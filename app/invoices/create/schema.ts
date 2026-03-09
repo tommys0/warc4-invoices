@@ -1,10 +1,7 @@
-// Nainstalujte: npm install zod @hookform/resolvers
-import { int, z } from "zod";
+import { z } from "zod";
 
-// Vytvorte schema, ktere odpovida pozadavkum API
-const invoiceSchema = z.object({
-  id: int,
-
+// Schema for creating a new invoice (without auto-generated fields)
+export const invoiceSchema = z.object({
   invoice_number: z
     .string()
     .min(1, "Cislo faktury je povinne")
@@ -15,15 +12,22 @@ const invoiceSchema = z.object({
   client_email: z.string().email("Neplatny email"),
 
   amount: z
-    .number({ invalid_type_error: "Zadejte cislo" })
-    .positive("Castka musi byt kladna"),
+    .number({ message: "Zadejte cislo" })
+    .positive({ message: "Castka musi byt kladna" }),
 
-  currency: z.literal(["CZK", "EUR", "USD"]),
+  currency: z.enum(["CZK", "EUR", "USD"]),
 
-  status: z.literal(["DRAFT", "SENT", "PAID", "CANCELLED"]),
+  status: z.enum(["draft", "sent", "paid", "cancelled"]),
 
-  // ... doplnte dalsi pole dle datoveho modelu
+  issue_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: RRRR-MM-DD"),
+
+  due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: RRRR-MM-DD"),
+
+  description: z.string().optional(),
 });
 
-// Tip: Pro UPDATE formular pouzijte .partial()
-// const updateSchema = invoiceSchema.partial()
+export type InvoiceFormData = z.infer<typeof invoiceSchema>;
+
+// For UPDATE - all fields optional
+export const updateInvoiceSchema = invoiceSchema.partial();
+export type UpdateInvoiceFormData = z.infer<typeof updateInvoiceSchema>;
